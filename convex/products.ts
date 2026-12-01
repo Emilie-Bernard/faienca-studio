@@ -5,7 +5,7 @@ import { requireAdmin } from './access';
 import { emptyProduct, pdfLanguages, productError, type ProductInput } from '../lib/products';
 
 const productData = v.object({
-    type: v.union(v.literal('kit'), v.literal('pdf')), title: v.string(), description: v.string(), status: v.string(),
+    type: v.union(v.literal('kit'), v.literal('pdf'), v.literal('objet')), title: v.string(), description: v.string(), status: v.string(),
     price: v.union(v.number(), v.null()), shopUrl: v.string(), coverUrl: v.string(), linkedKitId: v.string(),
     contents: v.array(v.object({ id: v.string(), name: v.string(), notes: v.string() })),
     materials: v.array(v.object({
@@ -97,5 +97,35 @@ export const linkCovers = internalMutation({
             linked.push(p.title);
         }
         return { linked, missing };
+    }
+});
+
+/**
+ * Import en ligne de commande d'une fiche complète préparée dans data/produits/*.json :
+ *   node scripts/produits-import.mjs [--prod]
+ * Crée le produit si aucun produit ne porte ce titre ; sinon ne touche à rien (la fiche du studio fait foi).
+ */
+export const importProduct = internalMutation({
+    args: { product: v.object({
+        type: v.union(v.literal('kit'), v.literal('pdf'), v.literal('objet')), title: v.string(), description: v.optional(v.string()), status: v.optional(v.string()), price: v.optional(v.union(v.number(), v.null())),
+        contents: v.optional(v.array(v.object({ name: v.string(), notes: v.optional(v.string()) }))),
+        materials: v.optional(v.array(v.object({ name: v.string(), quantity: v.optional(v.string()), purpose: v.optional(v.union(v.literal('kit'), v.literal('atelier'))), unitCost: v.optional(v.union(v.number(), v.null())), notes: v.optional(v.string()) }))),
+        tasks: v.optional(v.array(v.string())),
+    }) },
+    handler: async (ctx, { product: p }) => {
+        const title = p.title.trim();
+        const taken = (await ctx.db.query('products').collect()).some(x => x.title.trim().toLowerCase() === title.toLowerCase());
+        if (taken) return { created: null, skipped: title };
+        const id = () => crypto.randomUUID();
+        const base = emptyProduct(p.type);
+        const data: ProductInput = {
+            ...base, title, description: p.description ?? '', status: p.status ?? base.status, price: p.price ?? null,
+            contents: (p.contents ?? []).map(c => ({ id: id(), name: c.name, notes: c.notes ?? '' })),
+            materials: (p.materials ?? []).map(m => ({ id: id(), name: m.name, quantity: m.quantity ?? '', purpose: m.purpose ?? 'kit', unitCost: m.unitCost ?? null, bought: false, notes: m.notes ?? '', links: [] })),
+            tasks: p.tasks ? p.tasks.map(t => ({ id: id(), title: t, done: false })) : base.tasks,
+        };
+        const error = productError(data); if (error) throw new ConvexError(`${title} : ${error}`);
+        await ctx.db.insert('products', { ...data, pdfs: {}, revision: 1, updatedAt: Date.now() });
+        return { created: title, skipped: null };
     }
 });

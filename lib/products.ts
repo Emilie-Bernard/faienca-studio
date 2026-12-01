@@ -1,7 +1,10 @@
-/** Produits de la boutique : kits de broderie et modèles PDF. */
-export const productTypes = ['kit', 'pdf'] as const;
+/** Produits de la boutique : kits de broderie, modèles PDF et objets brodés vendus finis. */
+export const productTypes = ['kit', 'pdf', 'objet'] as const;
 export type ProductType = typeof productTypes[number];
-export const productTypeLabels: Record<ProductType, string> = { kit: 'Kit', pdf: 'Modèle PDF' };
+export const productTypeLabels: Record<ProductType, string> = { kit: 'Kit', pdf: 'Modèle PDF', objet: 'Objet à vendre' };
+/** Un kit et un objet ont une liste de matériaux et une marge ; un objet n'a ni contenu de boîte ni PDF. */
+export const hasMaterials = (type: ProductType) => type !== 'pdf';
+export const hasPdfs = (type: ProductType) => type !== 'objet';
 export const productStatuses = ['Idée', 'En conception', 'Prototype', 'Tests', 'Prêt à lancer', 'En vente'] as const;
 export const pdfLanguages = ['fr', 'en', 'es'] as const;
 export type PdfLanguage = typeof pdfLanguages[number];
@@ -10,6 +13,8 @@ export const pdfLanguageLabels: Record<PdfLanguage, string> = { fr: 'Français',
 export const materialPurposes = ['kit', 'atelier'] as const;
 export type MaterialPurpose = typeof materialPurposes[number];
 export const materialPurposeLabels: Record<MaterialPurpose, string> = { kit: 'Dans le kit', atelier: 'Pour fabriquer' };
+/** Pour un objet, les matières « kit » sont celles qui entrent dans chaque pièce. */
+export const purposeLabel = (purpose: MaterialPurpose, type: ProductType) => type === 'objet' && purpose === 'kit' ? 'Dans l’objet' : materialPurposeLabels[purpose];
 
 export interface ProductFile { id: string; label: string; url: string; storageId?: string }
 export interface ShopLink { id: string; shop: string; url: string; note: string }
@@ -24,7 +29,11 @@ export interface ProductInput {
 const task = (title: string): ProductTask => ({ id: crypto.randomUUID(), title, done: false });
 
 /** Liste de départ pour mettre un produit sur le marché. */
-export const launchChecklist = (type: ProductType): ProductTask[] => (type === 'kit' ? [
+export const launchChecklist = (type: ProductType): ProductTask[] => (type === 'objet' ? [
+  'Dessiner le modèle et ses dimensions', 'Réaliser un prototype complet', 'Lister les matériaux et trouver les fournisseurs', 'Chronométrer la fabrication d’une pièce',
+  'Calculer le coût de revient (matières et temps) et fixer le prix', 'Décider de la série : nombre de pièces et date de fin de fabrication', 'Commander les matériaux',
+  'Fabriquer la série', 'Préparer l’emballage et la carte d’entretien', 'Photographier les pièces', 'Créer la fiche produit dans la boutique', 'Annoncer la mise en vente (newsletter, Instagram)',
+] : type === 'kit' ? [
   'Valider le motif et le niveau visé', 'Broder le prototype complet', 'Lister les matériaux et trouver les fournisseurs', 'Calculer le coût de revient et fixer le prix',
   'Rédiger la notice en français', 'Traduire la notice en anglais et en espagnol', 'Faire tester le kit par 2 ou 3 brodeuses', 'Corriger la notice selon les retours',
   'Commander les matériaux et préparer la première série', 'Préparer l’emballage, l’étiquette et la carte avec le code d’activation', 'Photographier le contenu et le résultat',

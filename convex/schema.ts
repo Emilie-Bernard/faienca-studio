@@ -155,7 +155,7 @@ export default defineSchema({
     }),
     // Produits de la boutique : kits et modèles PDF, avec contenu, matériaux, fichiers et checklist de lancement.
     products: defineTable({
-        type: v.union(v.literal('kit'), v.literal('pdf')), title: v.string(), description: v.string(), status: v.string(),
+        type: v.union(v.literal('kit'), v.literal('pdf'), v.literal('objet')), title: v.string(), description: v.string(), status: v.string(),
         price: v.union(v.number(), v.null()), shopUrl: v.string(), coverUrl: v.string(), linkedKitId: v.string(),
         contents: v.array(v.object({ id: v.string(), name: v.string(), notes: v.string() })),
         materials: v.array(v.object({

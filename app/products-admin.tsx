@@ -2,7 +2,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useMutation, useQuery } from 'convex/react';
 import { anyApi } from 'convex/server';
-import { ArrowLeft, Check, CheckCircle2, Circle, Copy, ExternalLink, FileText, Flower2, ImageIcon, Package, Plus, RotateCcw, ShoppingBasket, Trash2 } from 'lucide-react';
+import { ArrowLeft, Check, CheckCircle2, Circle, Copy, ExternalLink, FileText, Flower2, Gift, ImageIcon, Package, Plus, RotateCcw, ShoppingBasket, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -11,7 +11,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { ask } from '@/components/confirm-dialog';
 import { cn } from '@/lib/utils';
 import {
-  costSummary, duplicateProduct, emptyProduct, euro, isDefaultChecklist, launchChecklist, materialPurposeLabels, materialPurposes, newContent, newMaterial, newShopLink, newTask, pdfLanguageLabels, pdfLanguages, productError, productStatuses, productTypeLabels, productTypes, taskProgress,
+  costSummary, duplicateProduct, emptyProduct, euro, hasMaterials, hasPdfs, isDefaultChecklist, launchChecklist, materialPurposes, newContent, newMaterial, newShopLink, newTask, pdfLanguageLabels, pdfLanguages, productError, productStatuses, productTypeLabels, productTypes, purposeLabel, taskProgress,
   type Material, type PdfLanguage, type ProductFile, type ProductInput, type ProductType,
 } from '../lib/products';
 import { errorText } from './client';
@@ -49,7 +49,7 @@ export function ProductsAdmin({ productId, onOpenProduct, leaveGuard, onToast }:
   const create = () => { setCopy(c => ({ key: c.key + 1, data: null })); onOpenProduct('new'); };
   return <>
     <div className="filters product-filters">
-      <div className="segmented" role="group" aria-label="Type de produit">{([['all', 'Tous'], ['kit', 'Kits'], ['pdf', 'Modèles PDF']] as const).map(([v, label]) => <button key={v} type="button" aria-pressed={filter === v} className={filter === v ? 'selected' : ''} onClick={() => setFilter(v)}>{label} <span className="muted">{v === 'all' ? rows.length : rows.filter(p => p.type === v).length}</span></button>)}</div>
+      <div className="segmented" role="group" aria-label="Type de produit">{([['all', 'Tous'], ['kit', 'Kits'], ['pdf', 'Modèles PDF'], ['objet', 'Objets']] as const).map(([v, label]) => <button key={v} type="button" aria-pressed={filter === v} className={filter === v ? 'selected' : ''} onClick={() => setFilter(v)}>{label} <span className="muted">{v === 'all' ? rows.length : rows.filter(p => p.type === v).length}</span></button>)}</div>
       <span className="spacer" /><Button onClick={create}><Plus size={16} />Nouveau produit</Button>
     </div>
     {shown.length ? <div className="product-list">{shown.map(p => {
@@ -59,19 +59,19 @@ export function ProductsAdmin({ productId, onOpenProduct, leaveGuard, onToast }:
         <div className="product-card-body">
           <div className="card-top"><span className="eyebrow">{productTypeLabels[p.type].toUpperCase()}</span><span className={'badge ' + statusClass(p.status)}>{p.status}</span></div>
           <h3>{p.title}</h3>
-          <p className="product-card-meta">{p.price !== null && <span>{euro(p.price)}</span>}{p.type === 'kit' && margin !== null && p.materials.some(m => m.purpose === 'kit') && <span>marge ≈ {euro(margin)}</span>}<span>PDF {pdfCount}/3</span></p>
+          <p className="product-card-meta">{p.price !== null && <span>{euro(p.price)}</span>}{hasMaterials(p.type) && margin !== null && p.materials.some(m => m.purpose === 'kit') && <span>marge ≈ {euro(margin)}</span>}{hasPdfs(p.type) && <span>PDF {pdfCount}/3</span>}</p>
           <div className="progress" role="img" aria-label={`${done} étapes faites sur ${total}`}><span style={{ width: total ? done / total * 100 + '%' : '0%' }} /></div>
           <small className="muted">{done}/{total} étapes avant la mise en vente</small>
         </div>
       </button>;
-    })}</div> : <section className="panel"><div className="empty"><Flower2 size={28} /><p>{rows.length ? 'Aucun produit de ce type.' : 'Ajoutez votre premier kit ou modèle PDF.'}</p></div></section>}
+    })}</div> : <section className="panel"><div className="empty"><Flower2 size={28} /><p>{rows.length ? 'Aucun produit de ce type.' : 'Ajoutez votre premier kit, modèle PDF ou objet.'}</p></div></section>}
   </>;
 }
 
 function Cover({ url, type, className }: { url: string, type: ProductType, className?: string }) {
   const [broken, setBroken] = useState(false);
   return https(url) && !broken ? <img className={cn('product-cover', className)} src={url} alt="" loading="lazy" onError={() => setBroken(true)} />
-    : <div className={cn('product-cover placeholder', className)}>{type === 'pdf' ? <FileText size={26} /> : <Package size={26} />}</div>;
+    : <div className={cn('product-cover placeholder', className)}>{type === 'pdf' ? <FileText size={26} /> : type === 'objet' ? <Gift size={26} /> : <Package size={26} />}</div>;
 }
 
 function ProductPage({ product, initial, leaveGuard, onDuplicate, onBack, onCreated, onToast }: { product: Row | null, initial: ProductInput | null, leaveGuard: LeaveGuard, onDuplicate: (data: ProductInput) => void, onBack: () => void, onCreated: (id: string) => void, onToast: (s: string) => void }) {
@@ -111,12 +111,12 @@ function ProductPage({ product, initial, leaveGuard, onDuplicate, onBack, onCrea
     if (!product || !await ask({ title: 'Supprimer ce produit ?', description: 'Sa fiche, sa liste de matériaux et ses PDF seront supprimés.', confirmLabel: 'Supprimer', destructive: true })) return;
     setBusy(true); try { await remove({ id: product._id, revision }); clearDraft(draftKey); release(); onToast('Produit supprimé'); onBack(); } catch (err) { setError(errorText(err, 'La suppression a échoué.')); setBusy(false); }
   };
-  const isKit = data.type === 'kit';
+  const isKit = data.type === 'kit', isObject = data.type === 'objet', withMaterials = hasMaterials(data.type), withPdfs = hasPdfs(data.type);
   const { done, total } = taskProgress(data.tasks), summary = costSummary(data), pdfCount = pdfLanguages.filter(l => data.pdfs[l]).length;
   const nextTasks = data.tasks.filter(t => !t.done).slice(0, 4);
   const fileUrl = (f: ProductFile) => (product && pdfLanguages.map(l => product.pdfs[l]).find(x => x?.storageId && x.storageId === f.storageId)?.fileUrl) || null;
   const setTask = (taskId: string, done: boolean) => set({ tasks: data.tasks.map(x => x.id === taskId ? { ...x, done } : x) });
-  const currentTab = !isKit && (tab === 'contenu' || tab === 'materiaux') ? 'fiche' : tab;
+  const currentTab = (tab === 'contenu' && !isKit) || (tab === 'materiaux' && !withMaterials) || (tab === 'pdf' && !withPdfs) ? 'fiche' : tab;
 
   return <form className="product-page" onSubmit={submit}>
     <div className="kit-page-bar">
@@ -135,10 +135,10 @@ function ProductPage({ product, initial, leaveGuard, onDuplicate, onBack, onCrea
 
     <section className="product-kpis">
       <Kpi label="Prix de vente" value={data.price !== null ? euro(data.price) : '—'} />
-      {isKit && <Kpi label="Coût matières / kit" value={euro(summary.cost)} detail={summary.missing ? `${summary.missing} sans coût` : undefined} />}
-      {isKit && <Kpi label="Marge brute" value={summary.margin !== null ? euro(summary.margin) : '—'} detail={summary.marginPercent !== null ? `${summary.marginPercent} % du prix` : undefined} tone={summary.margin !== null && summary.margin < 0 ? 'bad' : undefined} />}
+      {withMaterials && <Kpi label={isObject ? 'Coût matières / pièce' : 'Coût matières / kit'} value={euro(summary.cost)} detail={summary.missing ? `${summary.missing} sans coût` : undefined} />}
+      {withMaterials && <Kpi label="Marge brute" value={summary.margin !== null ? euro(summary.margin) : '—'} detail={summary.marginPercent !== null ? `${summary.marginPercent} % du prix` : undefined} tone={summary.margin !== null && summary.margin < 0 ? 'bad' : undefined} />}
       <Kpi label="Mise en vente" value={`${done}/${total}`} detail="étapes faites" progress={total ? done / total : 0} />
-      <Kpi label="PDF" value={`${pdfCount}/3`} detail={pdfLanguages.map(l => data.pdfs[l] ? l.toUpperCase() : '·').join(' ')} />
+      {withPdfs && <Kpi label="PDF" value={`${pdfCount}/3`} detail={pdfLanguages.map(l => data.pdfs[l] ? l.toUpperCase() : '·').join(' ')} />}
     </section>
 
     <div className="product-grid">
@@ -147,13 +147,13 @@ function ProductPage({ product, initial, leaveGuard, onDuplicate, onBack, onCrea
           <TabsList variant="line" className="product-tabs">
             <TabsTrigger value="fiche">Fiche</TabsTrigger>
             {isKit && <TabsTrigger value="contenu">Contenu <span className="product-count">{data.contents.length}</span></TabsTrigger>}
-            {isKit && <TabsTrigger value="materiaux">Matériaux <span className="product-count">{data.materials.length}</span></TabsTrigger>}
-            <TabsTrigger value="pdf">PDF <span className="product-count">{pdfCount}/3</span></TabsTrigger>
+            {withMaterials && <TabsTrigger value="materiaux">Matériaux <span className="product-count">{data.materials.length}</span></TabsTrigger>}
+            {withPdfs && <TabsTrigger value="pdf">PDF <span className="product-count">{pdfCount}/3</span></TabsTrigger>}
             <TabsTrigger value="todo">À faire <span className="product-count">{done}/{total}</span></TabsTrigger>
           </TabsList>
 
           <TabsContent value="fiche"><section className="panel product-section">
-            <div><Label htmlFor="p-title">Titre</Label><Input id="p-title" maxLength={200} value={data.title} onChange={e => set({ title: e.target.value })} placeholder={isKit ? 'Ex. Kit Citron' : 'Ex. Modèle Cigale'} /></div>
+            <div><Label htmlFor="p-title">Titre</Label><Input id="p-title" maxLength={200} value={data.title} onChange={e => set({ title: e.target.value })} placeholder={isKit ? 'Ex. Kit Citron' : isObject ? 'Ex. Sapin de Noël brodé' : 'Ex. Modèle Cigale'} /></div>
             <div><Label htmlFor="p-desc">Description et notes</Label><Textarea id="p-desc" className="product-description min-h-72 [field-sizing:content] leading-7" maxLength={5000} value={data.description} onChange={e => set({ description: e.target.value })} placeholder="Histoire du motif, niveau, durée, public visé, points utilisés…" /><small className="muted">{data.description.length} / 5 000</small></div>
           </section></TabsContent>
 
@@ -168,23 +168,23 @@ function ProductPage({ product, initial, leaveGuard, onDuplicate, onBack, onCrea
             <div><Button type="button" variant="outline" onClick={() => set({ contents: [...data.contents, newContent()] })}><Plus size={16} />Ajouter un élément</Button></div>
           </section></TabsContent>}
 
-          {isKit && <TabsContent value="materiaux"><div className="flex flex-col gap-4">
+          {withMaterials && <TabsContent value="materiaux"><div className="flex flex-col gap-4">
             {materialPurposes.map(purpose => { const list = data.materials.filter(m => m.purpose === purpose); return <section key={purpose} className="panel product-section">
-              <div className="product-section-head"><div><h2>{purpose === 'kit' ? 'Matières du kit' : 'Pour fabriquer les kits'}</h2><p className="muted">{purpose === 'kit' ? 'Fourni dans chaque boîte. Le coût par kit entre dans le calcul de la marge.' : 'Outils, emballage, impression, étiquettes : à acheter pour produire, hors coût du kit.'}</p></div>
+              <div className="product-section-head"><div><h2>{isObject ? (purpose === 'kit' ? 'Matières de l’objet' : 'Pour fabriquer les objets') : purpose === 'kit' ? 'Matières du kit' : 'Pour fabriquer les kits'}</h2><p className="muted">{isObject ? (purpose === 'kit' ? 'Ce qui entre dans chaque pièce. Le coût par pièce entre dans le calcul de la marge.' : 'Outils, filament, emballage : à acheter pour produire, hors coût de la pièce.') : purpose === 'kit' ? 'Fourni dans chaque boîte. Le coût par kit entre dans le calcul de la marge.' : 'Outils, emballage, impression, étiquettes : à acheter pour produire, hors coût du kit.'}</p></div>
                 <span className="muted">{list.filter(m => m.bought).length}/{list.length} acheté{list.length > 1 ? 's' : ''}</span></div>
-              {list.map(m => <MaterialCard key={m.id} material={m} onChange={patch => set({ materials: data.materials.map(x => x.id === m.id ? { ...x, ...patch } : x) })} onRemove={() => set({ materials: data.materials.filter(x => x.id !== m.id) })} />)}
+              {list.map(m => <MaterialCard key={m.id} material={m} type={data.type} onChange={patch => set({ materials: data.materials.map(x => x.id === m.id ? { ...x, ...patch } : x) })} onRemove={() => set({ materials: data.materials.filter(x => x.id !== m.id) })} />)}
               <div><Button type="button" variant="outline" onClick={() => set({ materials: [...data.materials, newMaterial(purpose)] })}><Plus size={16} />Ajouter un matériau</Button></div>
             </section>; })}
           </div></TabsContent>}
 
-          <TabsContent value="pdf"><div className="product-pdfs">
+          {withPdfs && <TabsContent value="pdf"><div className="product-pdfs">
             {pdfLanguages.map(lang => { const f = data.pdfs[lang]; return <section key={lang} className={cn('panel product-section', !f && 'product-missing')}>
               <div className="product-section-head"><h2>{pdfLanguageLabels[lang]}</h2><span className={'badge ' + (f ? 'green' : 'orange')}>{f ? 'Ajouté' : 'Manquant'}</span></div>
               {f && <FileLinks files={[{ ...f, fileUrl: fileUrl(f) }]} onRemove={() => { const { [lang]: _removed, ...rest } = data.pdfs; set({ pdfs: rest }); }} />}
               <FileAdder what="PDF" upload={() => uploadUrl() as Promise<string>} onAdd={async file => set({ pdfs: { ...data.pdfs, [lang]: { ...file, label: file.label || pdfLanguageLabels[lang] } } })} />
               {f && <p className="muted">Ajouter un fichier remplace l’actuel.</p>}
             </section>; })}
-          </div></TabsContent>
+          </div></TabsContent>}
 
           <TabsContent value="todo"><section className="panel product-section">
             <div className="product-section-head"><div><h2>Avant la mise en vente</h2><p className="muted">Cochez au fur et à mesure ; les titres se modifient directement.</p></div><span className="muted">{done}/{total}</span></div>
@@ -214,10 +214,10 @@ function ProductPage({ product, initial, leaveGuard, onDuplicate, onBack, onCrea
           {nextTasks.length ? <ul className="product-next">{nextTasks.map(t => <li key={t.id}><button type="button" onClick={() => setTask(t.id, true)} aria-label={'Marquer comme fait : ' + t.title}><Circle size={16} /></button><span>{t.title}</span></li>)}</ul>
             : <p className="product-all-done"><CheckCircle2 size={16} />Toutes les étapes sont faites.</p>}
         </section>
-        <section className="panel product-section">
+        {withPdfs && <section className="panel product-section">
           <div className="product-section-head"><h2>PDF</h2><button type="button" className="edit-link" onClick={() => setTab('pdf')}>Gérer</button></div>
           <ul className="product-langs">{pdfLanguages.map(l => <li key={l}>{data.pdfs[l] ? <Check size={15} className="ok" /> : <Circle size={15} className="muted" />}<span>{pdfLanguageLabels[l]}</span></li>)}</ul>
-        </section>
+        </section>}
         {product && <Button type="button" variant="ghost" className="text-destructive" disabled={busy} onClick={() => void erase()}><Trash2 size={16} />Supprimer le produit</Button>}
       </aside>
     </div>
@@ -236,7 +236,7 @@ function Kpi({ label, value, detail, progress, tone }: { label: string, value: s
   return <div className={cn('product-kpi', tone)}><span>{label}</span><strong>{value}</strong>{progress !== undefined && <div className="progress"><span style={{ width: progress * 100 + '%' }} /></div>}{detail && <small>{detail}</small>}</div>;
 }
 
-function MaterialCard({ material: m, onChange, onRemove }: { material: Material, onChange: (patch: Partial<Material>) => void, onRemove: () => void }) {
+function MaterialCard({ material: m, type, onChange, onRemove }: { material: Material, type: ProductType, onChange: (patch: Partial<Material>) => void, onRemove: () => void }) {
   return <div className={cn('product-material', m.bought && 'bought')}>
     <div className="product-material-head">
       <label className="product-bought" title="Déjà acheté"><input type="checkbox" checked={m.bought} onChange={e => onChange({ bought: e.target.checked })} /><span className="sr-only">Déjà acheté</span></label>
@@ -245,8 +245,8 @@ function MaterialCard({ material: m, onChange, onRemove }: { material: Material,
     </div>
     <div className="product-material-fields">
       <label><span className={fieldLabel}>Quantité</span><Input placeholder="Ex. 2 écheveaux" maxLength={60} value={m.quantity} onChange={e => onChange({ quantity: e.target.value })} /></label>
-      <label><span className={fieldLabel}>{m.purpose === 'kit' ? 'Coût par kit (€)' : 'Coût estimé (€)'}</span><NumberInput value={m.unitCost} onChange={unitCost => onChange({ unitCost })} placeholder="Ex. 1,20" /></label>
-      <label><span className={fieldLabel}>Catégorie</span><select value={m.purpose} onChange={e => onChange({ purpose: e.target.value as Material['purpose'] })}>{materialPurposes.map(p => <option key={p} value={p}>{materialPurposeLabels[p]}</option>)}</select></label>
+      <label><span className={fieldLabel}>{m.purpose === 'kit' ? (type === 'objet' ? 'Coût par pièce (€)' : 'Coût par kit (€)') : 'Coût estimé (€)'}</span><NumberInput value={m.unitCost} onChange={unitCost => onChange({ unitCost })} placeholder="Ex. 1,20" /></label>
+      <label><span className={fieldLabel}>Catégorie</span><select value={m.purpose} onChange={e => onChange({ purpose: e.target.value as Material['purpose'] })}>{materialPurposes.map(p => <option key={p} value={p}>{purposeLabel(p, type)}</option>)}</select></label>
     </div>
     <div className="product-links"><span className={fieldLabel}><ShoppingBasket size={13} className="inline" /> Où l’acheter</span>
       {m.links.map(l => <div key={l.id} className="product-link">

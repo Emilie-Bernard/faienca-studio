@@ -1,0 +1,39 @@
+{
+  "type": "objet",
+  "title": "Sapin de Noël brodé (Noël 2027)",
+  "status": "Idée",
+  "price": null,
+  "description": "Objet fini à vendre pour Noël 2027 (pas un kit) : un petit sapin en forme de cône, brodé à plat puis refermé, posé sur une structure imprimée en 3D.\n\nPrincipe\nOn brode un cercle rempli à moitié ou aux 3/4 selon le diagramme du cercle. Une fois découpé et refermé le long d'un rayon, ce secteur devient le cône du sapin.\n\nBroderie, dans l'ordre\n1. Une couche de vert\n2. Une couche dorée\n3. Une couche de perles\n4. Des paillettes\n\nStructure 3D\nUne structure imprimée en 3D tient le cône debout. Elle doit avoir des trous pour pouvoir ajouter des rubans (nœud au sommet, guirlande, boucle de suspension…).\n\nRepères de géométrie (R = rayon du cercle brodé = longueur du flanc du sapin)\n- Demi-cercle (180°) : base de diamètre R, hauteur ≈ 0,87 × R. Sapin élancé. Ex. R = 20 cm → base Ø 20 cm, hauteur ≈ 17 cm.\n- 3/4 de cercle (270°) : base de diamètre 1,5 × R, hauteur ≈ 0,66 × R. Sapin plus large et plus bas. Ex. R = 20 cm → base Ø 30 cm, hauteur ≈ 13 cm.\n- Prévoir une marge (environ 1 cm) le long d'un des rayons pour fermer le cône.\n- La structure 3D se dessine à partir des mêmes mesures : diamètre de base et hauteur.\n\nÀ décider\n- Demi-cercle ou 3/4, et taille finale.\n- Tissu de fond et façon de fermer le cône (couture, colle, structure qui pince).\n- Forme de la structure : cône plein, armature (anneau + mât) ou socle seul.\n- Nombre et diamètre des trous à rubans, et où ils tombent sur la broderie.\n- Taille de la série et prix.",
+  "materials": [
+    { "name": "Tissu de fond pour le cercle brodé", "purpose": "kit", "notes": "Assez tenu pour garder la forme du cône une fois refermé." },
+    { "name": "Fil vert", "purpose": "kit", "notes": "Première couche." },
+    { "name": "Fil doré", "purpose": "kit", "notes": "Deuxième couche." },
+    { "name": "Perles", "purpose": "kit", "notes": "Troisième couche." },
+    { "name": "Paillettes", "purpose": "kit", "notes": "Quatrième couche." },
+    { "name": "Structure imprimée en 3D", "purpose": "kit", "notes": "Fait tenir le sapin debout, avec des trous pour les rubans." },
+    { "name": "Rubans", "purpose": "kit", "notes": "Optionnels : passés dans les trous de la structure." },
+    { "name": "Filament pour l'imprimante 3D", "purpose": "atelier", "notes": "Couleur à choisir (doré, blanc, vert…)." },
+    { "name": "Accès à une imprimante 3D", "purpose": "atelier", "notes": "Imprimante perso, fablab ou service d'impression." },
+    { "name": "Gabarit papier du demi-cercle et du 3/4 de cercle", "purpose": "atelier", "notes": "Pour reporter le diagramme sur le tissu." }
+  ],
+  "tasks": [
+    "Choisir demi-cercle ou 3/4 de cercle et la taille finale du sapin",
+    "Dessiner le diagramme du cercle et le gabarit papier",
+    "Broder un échantillon : vert, doré, perles, paillettes",
+    "Choisir le tissu de fond et la façon de fermer le cône",
+    "Dessiner la structure 3D aux mesures du cône (diamètre de base, hauteur)",
+    "Prévoir les trous à rubans dans la structure : nombre, diamètre, position",
+    "Imprimer et tester la structure avec un premier cône",
+    "Réaliser un prototype complet avec rubans",
+    "Lister les matériaux et trouver les fournisseurs",
+    "Chronométrer la fabrication d'un sapin",
+    "Calculer le coût de revient (matières, impression, temps) et fixer le prix",
+    "Décider de la série pour Noël 2027 et du calendrier de fabrication",
+    "Commander les matériaux et imprimer les structures",
+    "Fabriquer la série",
+    "Préparer l'emballage et la carte d'entretien",
+    "Photographier les sapins",
+    "Créer la fiche produit dans la boutique",
+    "Annoncer la mise en vente (newsletter, Instagram)"
+  ]
+}

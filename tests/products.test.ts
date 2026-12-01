@@ -1,8 +1,9 @@
+import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { convexTest } from 'convex-test';
 import { anyApi } from 'convex/server';
 import schema from '../convex/schema';
-import { costSummary, duplicateProduct, emptyProduct, isDefaultChecklist, launchChecklist, newMaterial, productError, taskProgress, type ProductInput } from '../lib/products';
+import { costSummary, duplicateProduct, emptyProduct, hasMaterials, hasPdfs, isDefaultChecklist, launchChecklist, newMaterial, productError, taskProgress, type ProductInput } from '../lib/products';
 const modules = import.meta.glob('../convex/**/*.ts');
 beforeEach(() => vi.stubEnv('OWNER_GITHUB_ID', '123'));
 
@@ -108,5 +109,22 @@ describe('Duplication et import', () => {
         const linked = (title: string) => rows.find((r: { title: string }) => r.title === title).linkedKitId;
         expect([linked('Kit Citron'), linked('Kit Cigale'), linked('PDF Citron')]).toEqual([kitId, '', '']);
         expect((await t.mutation(anyApi.products.importDrafts as never, batch as never) as { skipped: string[] }).skipped).toHaveLength(3);
+    });
+    it('gère les objets vendus finis : matériaux et marge, sans PDF', () => {
+        expect([hasMaterials('objet'), hasPdfs('objet'), hasMaterials('pdf'), hasPdfs('kit')]).toEqual([true, false, false, true]);
+        expect(launchChecklist('objet').some(t => t.title.includes('série'))).toBe(true);
+        expect(productError(product({ type: 'objet', title: 'Sapin', price: 40, materials: [material()] }))).toBeNull();
+    });
+    it('importe la fiche du sapin de Noël une seule fois, avec ses matériaux et ses étapes', async () => {
+        const { t, atelier } = await setup();
+        const sapin = JSON.parse(readFileSync('data/produits/sapin-noel-2027.json', 'utf8'));
+        expect(await t.mutation(anyApi.products.importProduct as never, { product: sapin } as never)).toEqual({ created: sapin.title, skipped: null });
+        const [row] = await atelier.query(anyApi.products.list);
+        expect(row).toMatchObject({ type: 'objet', title: sapin.title, status: 'Idée', price: null });
+        expect(row.materials).toHaveLength(sapin.materials.length);
+        expect(row.tasks.map((x: { title: string }) => x.title)).toEqual(sapin.tasks);
+        expect(row.description).toContain('paillettes');
+        expect(await t.mutation(anyApi.products.importProduct as never, { product: sapin } as never)).toEqual({ created: null, skipped: sapin.title });
+        expect(await atelier.query(anyApi.products.list)).toHaveLength(1);
     });
 });
